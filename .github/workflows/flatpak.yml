@@ -65,7 +65,7 @@ jobs:
           [ -n "$GPG_KEYID" ] && BUNDLE_ARGS+=(--repo-url="$PAGES_URL/repo/" --gpg-keys=pubkey.gpg "${SIGN[@]}")
           flatpak build-bundle "${BUNDLE_ARGS[@]}" repo "${APP_ID}.flatpak" "$APP_ID" stable
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: flatpak-bundle
           path: ${{ env.APP_ID }}.flatpak
@@ -108,7 +108,7 @@ jobs:
           EOF
           touch site/.nojekyll
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: startsWith(github.ref, 'refs/tags/v') && steps.key.outputs.signed == 'true'
         with:
           path: site
@@ -125,4 +125,4 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
