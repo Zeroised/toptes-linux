@@ -16,6 +16,26 @@ It can do everything the Windows tool does:
 Not affiliated with or endorsed by TopTes. The serial protocol was worked out from the vendor
 tool for interoperability. No vendor code is included.
 
+## Tested on real hardware
+
+Tested with a TopTes Guard-863Pro on Linux Mint 22.3 (Cinnamon), using the v0.1.0 Flatpak:
+
+| Feature | Status |
+|---|---|
+| Auto-detecting and connecting to the meter | ✅ Works |
+| Device information (versions, device No., UID, clock, build) | ✅ Works |
+| Setting the meter's clock from the PC | ✅ Works |
+| Alarm log: read and export to CSV | ✅ Works |
+| Run log: read and export to CSV | ✅ Works. Battery percent matches the value the meter records; not yet confirmed on a partly discharged battery |
+| Fault log | ⏳ Not tested yet: the meter has no fault records so far |
+| Calibration log | ⏳ Not tested yet: the meter has no calibration records so far |
+| Setting the device number | ⏳ Not tested |
+| Clearing a log on the meter | ⏳ Not tested |
+
+The fault and calibration logs are decoded the same way as the alarm and run logs, but they
+can't be checked until the meter records a fault or a calibration. If a value looks wrong, please
+open an issue and include the output of `toptes-export --debug export error` (or `cal`).
+
 ## Install on Linux Mint / Ubuntu / Debian
 
 ### 1. Give your user access to the meter (one time)
