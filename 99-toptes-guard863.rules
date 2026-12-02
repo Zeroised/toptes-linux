@@ -1,0 +1,5 @@
+# Optional. TopTes Guard-863Pro (USB CDC-ACM, 2e88:4603):
+#  - stops ModemManager probing the port (it sends AT commands to new ttyACM devices)
+#  - adds a stable /dev/toptes symlink
+# Access itself comes from the 'dialout' group:  sudo usermod -aG dialout $USER
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2e88", ATTRS{idProduct}=="4603", SYMLINK+="toptes", ENV{ID_MM_DEVICE_IGNORE}="1"

@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+import os, sys
+_here = os.path.dirname(os.path.realpath(__file__))
+for _p in (_here, os.path.join(_here, "..", "share", "toptes-export")):
+    if os.path.isdir(os.path.join(_p, "toptes")):
+        sys.path.insert(0, os.path.abspath(_p))
+        break
+from toptes.cli import main
+main()

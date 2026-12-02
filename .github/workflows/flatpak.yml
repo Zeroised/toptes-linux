@@ -1,0 +1,128 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  APP_ID: io.github.zeroised.ToptesExport
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y python3-serial
+      - run: /usr/bin/python3 -m unittest discover -s tests -v
+
+  flatpak:
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write          # create GitHub releases
+    outputs:
+      signed: ${{ steps.key.outputs.signed }}
+    env:
+      GPG_PRIVATE_KEY: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install flatpak-builder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+      - name: Import signing key
+        id: key
+        run: |
+          if [ -z "$GPG_PRIVATE_KEY" ]; then
+            echo "No FLATPAK_GPG_PRIVATE_KEY secret: building unsigned (no update repository will be published)."
+            echo "signed=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+          KEYID=$(gpg --list-secret-keys --with-colons | awk -F: '/^sec/{print $5; exit}')
+          gpg --export "$KEYID" > pubkey.gpg
+          echo "GPG_KEYID=$KEYID" >> "$GITHUB_ENV"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: |
+          OWNER=$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
+          PAGES_URL="https://${OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
+          echo "PAGES_URL=$PAGES_URL" >> "$GITHUB_ENV"
+          SIGN=()
+          [ -n "$GPG_KEYID" ] && SIGN=(--gpg-sign="$GPG_KEYID")
+          flatpak-builder --user --force-clean --disable-rofiles-fuse \
+            --install-deps-from=flathub --default-branch=stable \
+            --repo=repo "${SIGN[@]}" build-dir "flatpak/${APP_ID}.yml"
+          flatpak build-update-repo --generate-static-deltas --prune \
+            --title="TopTes Data Export" "${SIGN[@]}" repo
+          BUNDLE_ARGS=(--runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo)
+          [ -n "$GPG_KEYID" ] && BUNDLE_ARGS+=(--repo-url="$PAGES_URL/repo/" --gpg-keys=pubkey.gpg "${SIGN[@]}")
+          flatpak build-bundle "${BUNDLE_ARGS[@]}" repo "${APP_ID}.flatpak" "$APP_ID" stable
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flatpak-bundle
+          path: ${{ env.APP_ID }}.flatpak
+
+      - name: Create GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "${APP_ID}.flatpak" --title "$GITHUB_REF_NAME" --generate-notes
+
+      - name: Assemble update repository site
+        if: startsWith(github.ref, 'refs/tags/v') && steps.key.outputs.signed == 'true'
+        run: |
+          mkdir site && mv repo site/repo
+          KEY=$(base64 -w0 pubkey.gpg)
+          cat > site/toptes.flatpakrepo <<EOF
+          [Flatpak Repo]
+          Title=TopTes Data Export
+          Url=${PAGES_URL}/repo/
+          Homepage=https://github.com/${GITHUB_REPOSITORY}
+          GPGKey=${KEY}
+          EOF
+          cat > site/${APP_ID}.flatpakref <<EOF
+          [Flatpak Ref]
+          Name=${APP_ID}
+          Branch=stable
+          Title=TopTes Data Export
+          Url=${PAGES_URL}/repo/
+          SuggestRemoteName=toptes
+          RuntimeRepo=https://dl.flathub.org/repo/flathub.flatpakrepo
+          IsRuntime=false
+          GPGKey=${KEY}
+          EOF
+          sed -i 's/^ *//' site/*.flatpakre*
+          cat > site/index.html <<EOF
+          <!doctype html><meta charset="utf-8"><title>TopTes Data Export</title>
+          <h1>TopTes Data Export – Flatpak repository</h1>
+          <p>Install: <code>flatpak install --user ${PAGES_URL}/${APP_ID}.flatpakref</code></p>
+          <p><a href="${APP_ID}.flatpakref">${APP_ID}.flatpakref</a> · <a href="toptes.flatpakrepo">toptes.flatpakrepo</a></p>
+          EOF
+          touch site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        if: startsWith(github.ref, 'refs/tags/v') && steps.key.outputs.signed == 'true'
+        with:
+          path: site
+
+  pages:
+    needs: flatpak
+    if: startsWith(github.ref, 'refs/tags/v') && needs.flatpak.outputs.signed == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

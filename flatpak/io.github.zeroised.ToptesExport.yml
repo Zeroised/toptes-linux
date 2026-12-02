@@ -1,0 +1,35 @@
+app-id: io.github.zeroised.ToptesExport
+runtime: org.gnome.Platform
+runtime-version: '50'
+sdk: org.gnome.Sdk
+command: toptes-gui
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=all          # USB CDC-ACM serial port (/dev/ttyACM*); Flatpak has no narrower serial permission
+modules:
+  - name: python3-pyserial
+    buildsystem: simple
+    build-commands:
+      - pip3 install --verbose --exec-prefix=/app --prefix=/app --no-deps --no-build-isolation pyserial-3.5-py2.py3-none-any.whl
+    sources:
+      - type: file
+        url: https://files.pythonhosted.org/packages/07/bc/587a445451b253b285629263eb51c2d8e9bcea4fc97826266d186f96f558/pyserial-3.5-py2.py3-none-any.whl
+        sha256: c4451db6ba391ca6ca299fb3ec7bae67a5c55dde170964c7a14ceefec02f2cf0
+
+  - name: toptes-export
+    buildsystem: simple
+    build-commands:
+      - install -Dm644 -t /app/share/toptes-export/toptes toptes/*.py
+      - install -Dm755 -t /app/bin toptes-gui toptes-export
+      - install -Dm644 -t /app/share/applications data/${FLATPAK_ID}.desktop
+      - install -Dm644 -t /app/share/metainfo data/${FLATPAK_ID}.metainfo.xml
+      - install -Dm644 -t /app/share/icons/hicolor/scalable/apps data/${FLATPAK_ID}.svg
+    sources:
+      - type: dir
+        path: ..
+        skip:
+          - .flatpak-builder
+          - build-dir
+          - repo

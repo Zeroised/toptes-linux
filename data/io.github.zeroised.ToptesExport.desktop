@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=TopTes Data Export
+GenericName=Gas Detector Data Export
+Comment=Read and export alarm, fault, calibration and run logs from TopTes Guard-863Pro gas detectors
+Exec=toptes-gui
+Icon=io.github.zeroised.ToptesExport
+Terminal=false
+Categories=Utility;
+Keywords=gas;detector;meter;toptes;guard;export;csv;
+StartupNotify=true
+StartupWMClass=io.github.zeroised.ToptesExport

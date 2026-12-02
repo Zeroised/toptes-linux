@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.zeroised.ToptesExport</id>
+  <name>TopTes Data Export</name>
+  <summary>Export history logs from TopTes Guard-863Pro gas detectors</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="io.github.zeroised">
+    <name>Zeroised</name>
+  </developer>
+  <description>
+    <p>An unofficial Linux replacement for the Windows "4 in 1 gas detector Data Export Tool"
+    supplied with TopTes Guard-863Pro multi-gas detectors. Connect the meter by USB to:</p>
+    <ul>
+      <li>View hardware/software versions, device number, UID and clock</li>
+      <li>Read the alarm, fault, calibration and power/run logs</li>
+      <li>Export any log to CSV for LibreOffice Calc or Excel</li>
+      <li>Synchronise the meter clock and set its device number</li>
+      <li>Clear logs on the meter</li>
+    </ul>
+    <p>Not affiliated with or endorsed by TopTes. Your user must be in the "dialout" group to access the meter.</p>
+  </description>
+  <launchable type="desktop-id">io.github.zeroised.ToptesExport.desktop</launchable>
+  <url type="homepage">https://github.com/Zeroised/toptes-linux</url>
+  <url type="bugtracker">https://github.com/Zeroised/toptes-linux/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/Zeroised/toptes-linux/main/docs/screenshot.png</image>
+      <caption>Alarm log read from a meter</caption>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <supports><control>pointing</control><control>keyboard</control></supports>
+  <requires><display_length compare="ge">768</display_length></requires>
+  <releases>
+    <release version="0.1.0" date="2026-12-02">
+      <description><p>First release: GTK interface and command-line tool.</p></description>
+    </release>
+  </releases>
+</component>
